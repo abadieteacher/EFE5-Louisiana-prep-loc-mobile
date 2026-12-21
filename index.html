@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Les prépositions de localisation — Mobile</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Polices lisibles pour smartphone -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            manuel: {
+              purple: '#5B2C6F',
+              purpleDark: '#441F54',
+              magenta: '#C2185B',
+              cream: '#FDF6EE',
+              creamDark: '#F2E7D8',
+              border: '#E6D6C3',
+            }
+          },
+          fontFamily: {
+            display: ['Fredoka', 'Inter', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #EFE8F3;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Cadre type application smartphone centrée sur ordinateur */
+    #mobile-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background-color: #FDF6EE;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 12px 45px rgba(45, 20, 60, 0.18);
+    }
+
+    /* Banque d'étiquettes sticky sous l'en-tête */
+    .sticky-bank {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      background: rgba(253, 246, 238, 0.96);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    /* Étiquettes tactiles (>= 44px de hauteur) */
+    .chip {
+      min-height: 44px;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease, opacity 0.14s ease;
+    }
+    .chip:active:not(.chip-used) {
+      transform: scale(0.96);
+    }
+    .chip.selected {
+      transform: scale(1.04);
+      box-shadow: 0 0 0 3px #C2185B, 0 6px 14px rgba(194, 24, 91, 0.32);
+      background-color: #FCE4EC !important;
+      color: #880E4F !important;
+    }
+    .chip.dragging {
+      opacity: 0.45;
+      transform: scale(0.95);
+    }
+
+    /* Zones de dépôt larges et tactiles (>= 44px) */
+    .drop-zone {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 78px;
+      min-height: 44px;
+      padding: 0.35rem 0.75rem;
+      margin: 0.18rem 0.15rem;
+      border-radius: 0.75rem;
+      border: 2px dashed #C2185B;
+      background-color: #ffffff;
+      color: #C2185B;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      vertical-align: middle;
+      transition: all 0.16s ease;
+      touch-action: manipulation;
+    }
+    .drop-zone.filled {
+      border-style: solid;
+      background-color: #FCE4EC;
+    }
+    .drop-zone.drag-over {
+      background-color: #F3E5F5;
+      border-color: #5B2C6F;
+      transform: scale(1.04);
+    }
+    .drop-zone.correct {
+      background-color: #DCFCE7 !important;
+      border-color: #16A34A !important;
+      color: #166534 !important;
+      border-style: solid;
+    }
+    .drop-zone.incorrect {
+      background-color: #FEE2E2 !important;
+      border-color: #E11D48 !important;
+      color: #9F1239 !important;
+      border-style: solid;
+    }
+
+    /* Transition douce entre étapes */
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .step-active {
+      display: flex !important;
+      animation: slideIn 0.22s ease-out;
+    }
+
+    /* Canvas confettis */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Espace bas pour ne rien masquer derrière la barre fixe */
+    .main-scroll {
+      padding-bottom: 104px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div id="mobile-shell">
+    <!-- ========================================================= -->
+    <!-- EN-TÊTE COMPACT + BARRE DE PROGRESSION                    -->
+    <!-- ========================================================= -->
+    <header class="bg-manuel-purple text-white px-4 pt-3 pb-2.5 sticky top-0 z-30 shadow-md">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-2xl shrink-0" aria-hidden="true">🧭</span>
+          <div class="min-w-0">
+            <h1 class="font-display font-bold text-base leading-tight truncate">Prépositions de localisation</h1>
+            <p id="header-subtitle" class="text-purple-200 text-xs font-medium truncate">Étape 1 sur 6 — La leçon</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            id="btn-sound"
+            onclick="toggleSound()"
+            title="Activer / couper le son"
+            class="w-11 h-11 rounded-full bg-white/15 active:bg-white/30 border border-white/25 flex items-center justify-center text-lg cursor-pointer transition"
+          >
+            🔊
+          </button>
+          <div class="bg-white/15 border border-white/25 rounded-full px-3 h-11 flex items-center gap-1 text-sm font-bold">
+            <span class="text-amber-300">★</span>
+            <span><span id="global-score">0</span>/<span id="max-score">23</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barre de progression segmentée -->
+      <div class="mt-2.5 grid grid-cols-6 gap-1.5" aria-label="Progression">
+        <button type="button" data-step="1" class="step-dot h-2 rounded-full bg-white transition cursor-pointer" aria-label="Étape 1"></button>
+        <button type="button" data-step="2" class="step-dot h-2 rounded-full bg-white/30 transition cursor-pointer" aria-label="Étape 2"></button>
+        <button type="button" data-step="3" class="step-dot h-2 rounded-full bg-white/30 transition cursor-pointer" aria-label="Étape 3"></button>
+        <button type="button" data-step="4" class="step-dot h-2 rounded-full bg-white/30 transition cursor-pointer" aria-label="Étape 4"></button>
+        <button type="button" data-step="5" class="step-dot h-2 rounded-full bg-white/30 transition cursor-pointer" aria-label="Étape 5"></button>
+        <button type="button" data-step="6" class="step-dot h-2 rounded-full bg-white/30 transition cursor-pointer" aria-label="Bilan"></button>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- CONTENU PRINCIPAL DÉFILABLE                               -->
+    <!-- ========================================================= -->
+    <main class="flex-1 px-3.5 pt-3 main-scroll flex flex-col">
+
+      <!-- Message de feedback discret (non bloquant) -->
+      <div id="inline-feedback" class="hidden mb-3 rounded-2xl px-4 py-3 text-sm font-bold text-center border"></div>
+
+      <!-- ÉTAPE 1 : LA LEÇON -->
+      <section id="step-1" class="step-panel step-active hidden flex-col gap-3">
+        <div class="bg-white rounded-2xl border border-manuel-border p-3.5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <h2 class="font-display font-bold text-manuel-purple text-lg">1. La leçon</h2>
+            <span class="text-manuel-magenta font-bold text-xs bg-pink-50 px-2.5 py-1 rounded-full border border-pink-200">4 pts</span>
+          </div>
+          <p class="text-xs text-gray-600 leading-relaxed">
+            <strong>Touche</strong> une étiquette puis le trou correspondant (ou glisse-dépose). Touche un trou rempli pour le vider.
+          </p>
+        </div>
+
+        <!-- Banque sticky -->
+        <div class="sticky-bank border-2 border-dashed border-purple-300 rounded-2xl p-2.5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wide text-manuel-purple mb-2">Étiquettes à placer :</p>
+          <div id="bank-1" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Cartes de règles -->
+        <div class="flex flex-col gap-2.5">
+          <div class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm flex flex-col gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-gray-800">
+              <span class="drop-zone" data-step="1" data-slot="0">?</span>
+              <span>+ le lieu où se trouve l'élément</span>
+            </div>
+            <p class="bg-manuel-cream rounded-xl px-3 py-2 text-xs italic text-gray-700 border border-manuel-border">
+              New Orleans is <strong class="text-manuel-magenta">in</strong> the south of the USA.
+            </p>
+          </div>
+
+          <div class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm flex flex-col gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-gray-800">
+              <span class="drop-zone" data-step="1" data-slot="1">?</span>
+              <span>+ un lieu à partir duquel on situe l'élément</span>
+            </div>
+            <p class="bg-manuel-cream rounded-xl px-3 py-2 text-xs italic text-gray-700 border border-manuel-border">
+              Arkansas is <strong class="text-manuel-magenta">to</strong> the north of Louisiana.
+            </p>
+          </div>
+
+          <div class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm flex flex-col gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-gray-800">
+              <span class="drop-zone" data-step="1" data-slot="2">?</span>
+              <span>+ un lieu de proximité</span>
+            </div>
+            <p class="bg-manuel-cream rounded-xl px-3 py-2 text-xs italic text-gray-700 border border-manuel-border">
+              Louisiana is <strong class="text-manuel-magenta">next to</strong> Texas.
+            </p>
+          </div>
+
+          <div class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm flex flex-col gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-gray-800">
+              <span class="drop-zone" data-step="1" data-slot="3">?</span>
+              <span>+ un lieu de proximité qui est long (rue, fleuve...)</span>
+            </div>
+            <p class="bg-manuel-cream rounded-xl px-3 py-2 text-xs italic text-gray-700 border border-manuel-border">
+              Native Americans lived <strong class="text-manuel-magenta">along</strong> the river.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ÉTAPE 2 : EXERCICE 1 — CARTE DE LA LOUISIANE -->
+      <section id="step-2" class="step-panel hidden flex-col gap-3">
+        <div class="bg-white rounded-2xl border border-manuel-border p-3.5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <h2 class="font-display font-bold text-manuel-purple text-lg">2. Carte de la Louisiane</h2>
+            <span class="text-manuel-magenta font-bold text-xs bg-pink-50 px-2.5 py-1 rounded-full border border-pink-200">4 pts</span>
+          </div>
+          <p class="text-xs text-gray-600">Complète les phrases avec <strong>in</strong>, <strong>to</strong>, <strong>next to</strong> ou <strong>along</strong>.</p>
+        </div>
+
+        <!-- Carte SVG lisible sur mobile -->
+        <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-2 shadow-sm">
+          <svg viewBox="0 0 340 235" class="w-full h-auto block" role="img" aria-label="Carte du sud des États-Unis">
+            <rect x="0" y="0" width="340" height="235" rx="12" fill="#dbeafe" stroke="#93c5fd" stroke-width="2" />
+            <!-- Arkansas -->
+            <rect x="85" y="14" width="110" height="70" rx="6" fill="#86efac" stroke="#166534" stroke-width="2" />
+            <text x="140" y="54" text-anchor="middle" font-size="12" font-weight="bold" fill="#14532d">ARKANSAS</text>
+            <!-- Texas -->
+            <path d="M 14 84 L 95 84 L 95 196 L 38 196 L 14 146 Z" fill="#fde047" stroke="#854d0e" stroke-width="2" />
+            <text x="55" y="144" text-anchor="middle" font-size="12" font-weight="bold" fill="#713f12">TEXAS</text>
+            <!-- Louisiana -->
+            <path d="M 95 84 L 185 84 L 185 138 L 210 138 L 210 186 L 95 186 Z" fill="#fdba74" stroke="#9a3412" stroke-width="2" />
+            <text x="142" y="132" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#7c2d12">LOUISIANA</text>
+            <!-- Étoile Nouvelle-Orléans -->
+            <polygon points="182,160 184,166 190,166 185,170 187,176 182,172 177,176 179,170 174,166 180,166" fill="#C2185B" stroke="#fff" stroke-width="1" />
+            <text x="172" y="180" text-anchor="end" font-size="9.5" font-weight="bold" fill="#C2185B">New Orleans</text>
+            <!-- Mississippi -->
+            <path d="M 195 14 L 265 14 L 265 162 L 212 162 L 212 134 L 185 134 L 185 84 L 195 84 Z" fill="#93c5fd" stroke="#1e40af" stroke-width="2" />
+            <text x="230" y="92" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e3a8a">MISSISSIPPI</text>
+            <!-- Alabama -->
+            <rect x="265" y="14" width="60" height="148" rx="6" fill="#d8b4fe" stroke="#6b21a8" stroke-width="2" />
+            <text x="295" y="90" text-anchor="middle" font-size="10" font-weight="bold" fill="#581c87" transform="rotate(-90 295 90)">ALABAMA</text>
+            <!-- Fleuve Mississippi -->
+            <path d="M 194 12 Q 182 52 188 84 T 198 144 T 206 196" fill="none" stroke="#0284c7" stroke-width="5" stroke-linecap="round" />
+            <text x="215" y="198" font-size="9.5" font-weight="bold" fill="#0369a1">Mississippi River</text>
+            <text x="155" y="220" text-anchor="middle" font-size="12" font-style="italic" font-weight="bold" fill="#0369a1">Gulf of Mexico</text>
+            <!-- Boussole -->
+            <g transform="translate(42, 42)">
+              <circle cx="0" cy="0" r="22" fill="#fff" fill-opacity="0.95" stroke="#5B2C6F" stroke-width="2" />
+              <polygon points="0,-16 3.5,-3 -3.5,-3" fill="#C2185B" />
+              <polygon points="0,16 3.5,3 -3.5,3" fill="#5B2C6F" />
+              <text x="0" y="-6" text-anchor="middle" font-size="8" font-weight="bold" fill="#C2185B">N</text>
+              <text x="0" y="13" text-anchor="middle" font-size="8" font-weight="bold" fill="#5B2C6F">S</text>
+              <text x="14" y="3" text-anchor="middle" font-size="8" font-weight="bold" fill="#5B2C6F">E</text>
+              <text x="-14" y="3" text-anchor="middle" font-size="8" font-weight="bold" fill="#5B2C6F">W</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Banque sticky -->
+        <div class="sticky-bank border-2 border-dashed border-purple-300 rounded-2xl p-2.5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wide text-manuel-purple mb-2">Étiquettes :</p>
+          <div id="bank-2" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- 4 phrases -->
+        <ol class="flex flex-col gap-2.5 text-sm text-gray-800">
+          <li class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm leading-relaxed">
+            <span class="font-bold text-manuel-magenta mr-1">1.</span>
+            New Orleans is <span class="drop-zone" data-step="2" data-slot="0">?</span> the south of the USA.
+          </li>
+          <li class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm leading-relaxed">
+            <span class="font-bold text-manuel-magenta mr-1">2.</span>
+            Arkansas is <span class="drop-zone" data-step="2" data-slot="1">?</span> the north of Louisiana.
+          </li>
+          <li class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm leading-relaxed">
+            <span class="font-bold text-manuel-magenta mr-1">3.</span>
+            Louisiana is <span class="drop-zone" data-step="2" data-slot="2">?</span> Texas.
+          </li>
+          <li class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm leading-relaxed">
+            <span class="font-bold text-manuel-magenta mr-1">4.</span>
+            Native Americans lived <span class="drop-zone" data-step="2" data-slot="3">?</span> the Mississippi River.
+          </li>
+        </ol>
+      </section>
+
+      <!-- ÉTAPE 3 : DÉFI — SITUE LA NOUVELLE-ORLÉANS -->
+      <section id="step-3" class="step-panel hidden flex-col gap-3">
+        <div class="bg-white rounded-2xl border border-manuel-border p-3.5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <h2 class="font-display font-bold text-manuel-purple text-lg">3. Situe la Nouvelle-Orléans</h2>
+            <span class="text-manuel-magenta font-bold text-xs bg-pink-50 px-2.5 py-1 rounded-full border border-pink-200">5 pts</span>
+          </div>
+          <p class="text-xs text-gray-600">Complète le texte pour situer la Louisiane à l'aide de la boussole.</p>
+        </div>
+
+        <!-- Boussole SVG compacte -->
+        <div class="bg-purple-50 border-2 border-purple-200 rounded-2xl p-2 shadow-sm">
+          <svg viewBox="0 0 320 220" class="w-full h-auto block" role="img" aria-label="Schéma cardinal de la Louisiane">
+            <line x1="160" y1="36" x2="160" y2="184" stroke="#5B2C6F" stroke-width="2.5" stroke-dasharray="5,4" />
+            <line x1="55" y1="110" x2="265" y2="110" stroke="#5B2C6F" stroke-width="2.5" stroke-dasharray="5,4" />
+            <rect x="108" y="82" width="104" height="56" rx="12" fill="#fdba74" stroke="#C2185B" stroke-width="3" />
+            <text x="160" y="108" text-anchor="middle" font-size="13" font-weight="bold" fill="#7c2d12">LOUISIANA</text>
+            <text x="160" y="124" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#C2185B">(USA South)</text>
+            <rect x="115" y="12" width="90" height="36" rx="8" fill="#86efac" stroke="#166534" stroke-width="2" />
+            <text x="160" y="28" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#14532d">ARKANSAS</text>
+            <text x="160" y="41" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#166534">NORTH ↑</text>
+            <rect x="102" y="172" width="116" height="36" rx="8" fill="#bae6fd" stroke="#0284c7" stroke-width="2" />
+            <text x="160" y="188" text-anchor="middle" font-size="10" font-weight="bold" fill="#0369a1">GULF OF MEXICO</text>
+            <text x="160" y="201" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#0284c7">SOUTH ↓</text>
+            <rect x="10" y="88" width="68" height="44" rx="8" fill="#fde047" stroke="#854d0e" stroke-width="2" />
+            <text x="44" y="108" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#713f12">TEXAS</text>
+            <text x="44" y="122" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#854d0e">← WEST</text>
+            <rect x="234" y="88" width="76" height="44" rx="8" fill="#93c5fd" stroke="#1e40af" stroke-width="2" />
+            <text x="272" y="108" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#1e3a8a">MISSISSIPPI</text>
+            <text x="272" y="122" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#1e40af">EAST →</text>
+          </svg>
+        </div>
+
+        <!-- Banque sticky -->
+        <div class="sticky-bank border-2 border-dashed border-purple-300 rounded-2xl p-2.5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wide text-manuel-purple mb-2">Étiquettes :</p>
+          <div id="bank-3" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="bg-white border border-manuel-border rounded-2xl p-4 shadow-sm text-[15px] leading-[2.4] text-gray-800">
+          Louisiana is
+          <span class="drop-zone" data-step="3" data-slot="0">?</span>
+          the south of the USA,
+          <span class="drop-zone" data-step="3" data-slot="1">?</span>
+          the Gulf of Mexico. It is
+          <span class="drop-zone" data-step="3" data-slot="2">?</span>
+          of Arkansas,
+          <span class="drop-zone" data-step="3" data-slot="3">?</span>
+          of Texas and
+          <span class="drop-zone" data-step="3" data-slot="4">?</span>
+          Mississippi.
+        </div>
+      </section>
+
+      <!-- ÉTAPE 4 : NEW YORK CITY -->
+      <section id="step-4" class="step-panel hidden flex-col gap-3">
+        <div class="bg-white rounded-2xl border border-manuel-border p-3.5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <h2 class="font-display font-bold text-manuel-purple text-lg">4. New York City</h2>
+            <span class="text-manuel-magenta font-bold text-xs bg-pink-50 px-2.5 py-1 rounded-full border border-pink-200">5 pts</span>
+          </div>
+          <p class="text-xs text-gray-600">Observe le plan simplifié de Manhattan et complète les 5 phrases.</p>
+        </div>
+
+        <!-- Plan SVG Manhattan -->
+        <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-2 shadow-sm">
+          <svg viewBox="0 0 340 245" class="w-full h-auto block" role="img" aria-label="Plan simplifié de New York City">
+            <rect width="340" height="245" rx="12" fill="#bae6fd" />
+            <rect x="8" y="10" width="66" height="190" rx="8" fill="#fde68a" stroke="#b45309" stroke-width="2" />
+            <text x="41" y="105" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#92400e" transform="rotate(-90 41 105)">NEW JERSEY</text>
+            <text x="95" y="110" text-anchor="middle" font-size="9" font-weight="bold" fill="#0369a1" transform="rotate(-90 95 110)">Hudson River</text>
+            <circle cx="110" cy="140" r="3" fill="#C2185B" />
+            <line x1="112" y1="20" x2="112" y2="200" stroke="#0284c7" stroke-width="2" stroke-dasharray="4,3" />
+            <path d="M 118 14 L 210 14 L 210 188 L 164 212 L 118 188 Z" fill="#f3f4f6" stroke="#4b5563" stroke-width="2.5" />
+            <text x="164" y="32" text-anchor="middle" font-size="10" font-weight="bold" fill="#374151">MANHATTAN</text>
+            <rect x="138" y="46" width="52" height="68" rx="6" fill="#4ade80" stroke="#166534" stroke-width="2" />
+            <text x="164" y="77" text-anchor="middle" font-size="9" font-weight="bold" fill="#14532d">CENTRAL</text>
+            <text x="164" y="89" text-anchor="middle" font-size="9" font-weight="bold" fill="#14532d">PARK</text>
+            <rect x="136" y="124" width="56" height="22" rx="4" fill="#f472b6" stroke="#C2185B" stroke-width="1.5" />
+            <text x="164" y="138" text-anchor="middle" font-size="8" font-weight="bold" fill="#fff">Times Sq.</text>
+            <path d="M 244 74 L 330 74 L 330 210 L 244 210 Z" fill="#d8b4fe" stroke="#5B2C6F" stroke-width="2" />
+            <text x="287" y="144" text-anchor="middle" font-size="11" font-weight="bold" fill="#441F54" transform="rotate(-90 287 144)">BROOKLYN</text>
+            <g transform="translate(108, 224)">
+              <circle cx="0" cy="0" r="10" fill="#14b8a6" stroke="#0f766e" stroke-width="1.5" />
+              <text x="0" y="3.5" text-anchor="middle" font-size="9" fill="#fff">🗽</text>
+              <text x="58" y="4" text-anchor="middle" font-size="9" font-weight="bold" fill="#0f766e">Statue of Liberty</text>
+            </g>
+            <g transform="translate(292, 38)">
+              <circle cx="0" cy="0" r="22" fill="#fff" fill-opacity="0.95" stroke="#5B2C6F" stroke-width="2" />
+              <polygon points="0,-16 3.5,-3 -3.5,-3" fill="#C2185B" />
+              <polygon points="0,16 3.5,3 -3.5,3" fill="#5B2C6F" />
+              <text x="0" y="-6" text-anchor="middle" font-size="8" font-weight="bold" fill="#C2185B">N</text>
+              <text x="0" y="13" text-anchor="middle" font-size="8" font-weight="bold" fill="#5B2C6F">S</text>
+              <text x="14" y="3" text-anchor="middle" font-size="8" font-weight="bold" fill="#5B2C6F">E</text>
+              <text x="-14" y="3" text-anchor="middle" font-size="8" font-weight="bold" fill="#5B2C6F">W</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Banque sticky -->
+        <div class="sticky-bank border-2 border-dashed border-purple-300 rounded-2xl p-2.5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wide text-manuel-purple mb-2">Étiquettes :</p>
+          <div id="bank-4" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <ol class="flex flex-col gap-2.5 text-sm text-gray-800">
+          <li class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm leading-relaxed">
+            <span class="font-bold text-manuel-magenta mr-1">1.</span>
+            Central Park is <span class="drop-zone" data-step="4" data-slot="0">?</span> the center of Manhattan.
+          </li>
+          <li class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm leading-relaxed">
+            <span class="font-bold text-manuel-magenta mr-1">2.</span>
+            New Jersey is <span class="drop-zone" data-step="4" data-slot="1">?</span> the west of Manhattan.
+          </li>
+          <li class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm leading-relaxed">
+            <span class="font-bold text-manuel-magenta mr-1">3.</span>
+            People walk and run <span class="drop-zone" data-step="4" data-slot="2">?</span> the Hudson River.
+          </li>
+          <li class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm leading-relaxed">
+            <span class="font-bold text-manuel-magenta mr-1">4.</span>
+            Times Square is <span class="drop-zone" data-step="4" data-slot="3">?</span> Central Park.
+          </li>
+          <li class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm leading-relaxed">
+            <span class="font-bold text-manuel-magenta mr-1">5.</span>
+            Brooklyn is <span class="drop-zone" data-step="4" data-slot="4">?</span> Manhattan.
+          </li>
+        </ol>
+      </section>
+
+      <!-- ÉTAPE 5 : AT THE PARK -->
+      <section id="step-5" class="step-panel hidden flex-col gap-3">
+        <div class="bg-white rounded-2xl border border-manuel-border p-3.5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <h2 class="font-display font-bold text-manuel-purple text-lg">5. At the Park</h2>
+            <span class="text-manuel-magenta font-bold text-xs bg-pink-50 px-2.5 py-1 rounded-full border border-pink-200">5 pts</span>
+          </div>
+          <p class="text-xs text-gray-600">Observe la scène illustrée du parc et complète la description.</p>
+        </div>
+
+        <!-- Scène SVG du parc -->
+        <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-2 shadow-sm">
+          <svg viewBox="0 0 360 245" class="w-full h-auto block rounded-xl" role="img" aria-label="Scène illustrée d'un parc">
+            <rect width="360" height="104" fill="#bae6fd" />
+            <circle cx="52" cy="36" r="19" fill="#fde047" />
+            <rect y="90" width="360" height="155" fill="#86efac" />
+            <path d="M 0 206 Q 180 190 360 206 L 360 245 L 0 245 Z" fill="#38bdf8" />
+            <path d="M 0 186 Q 180 170 360 186 L 360 208 Q 180 192 0 208 Z" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" />
+            <!-- Arbres -->
+            <rect x="34" y="158" width="8" height="28" fill="#78350f" />
+            <circle cx="38" cy="148" r="18" fill="#15803d" />
+            <rect x="92" y="154" width="8" height="28" fill="#78350f" />
+            <circle cx="96" cy="144" r="17" fill="#16a34a" />
+            <rect x="242" y="154" width="8" height="28" fill="#78350f" />
+            <circle cx="246" cy="144" r="17" fill="#15803d" />
+            <!-- Fontaine -->
+            <g transform="translate(180, 118)">
+              <ellipse cx="0" cy="16" rx="34" ry="12" fill="#e5e7eb" stroke="#6b7280" stroke-width="2" />
+              <ellipse cx="0" cy="14" rx="28" ry="8" fill="#38bdf8" />
+              <rect x="-6" y="-4" width="12" height="18" fill="#9ca3af" />
+              <path d="M 0 -6 Q -14 -20 -18 8 M 0 -6 Q 14 -20 18 8" fill="none" stroke="#0ea5e9" stroke-width="2.5" />
+              <text x="0" y="38" text-anchor="middle" font-size="9" font-weight="bold" fill="#374151">Fountain</text>
+            </g>
+            <!-- Banc + chien -->
+            <g transform="translate(72, 106)">
+              <rect x="-24" y="0" width="44" height="10" rx="2" fill="#92400e" />
+              <rect x="-20" y="10" width="5" height="10" fill="#451a03" />
+              <rect x="11" y="10" width="5" height="10" fill="#451a03" />
+              <text x="-2" y="29" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#451a03">Bench</text>
+              <text x="34" y="14" font-size="18">🐕</text>
+            </g>
+            <!-- Bakery -->
+            <g transform="translate(278, 66)">
+              <rect x="0" y="18" width="66" height="46" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
+              <polygon points="-6,18 33,0 72,18" fill="#C2185B" />
+              <rect x="22" y="38" width="20" height="26" fill="#92400e" />
+              <text x="33" y="32" text-anchor="middle" font-size="9" font-weight="bold" fill="#92400e">BAKERY</text>
+            </g>
+            <!-- Entry + Playground -->
+            <g transform="translate(22, 62)">
+              <rect x="0" y="20" width="42" height="26" rx="4" fill="#fde047" stroke="#ca8a04" stroke-width="2" />
+              <text x="21" y="36" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#713f12">Entry</text>
+              <text x="64" y="34" font-size="18">🛝</text>
+            </g>
+            <!-- Badges 1 à 5 -->
+            <g font-weight="bold" font-size="10.5" text-anchor="middle">
+              <circle cx="180" cy="92" r="9.5" fill="#C2185B" stroke="#fff" stroke-width="1.5" />
+              <text x="180" y="95.5" fill="#fff">1</text>
+              <circle cx="106" cy="104" r="9.5" fill="#C2185B" stroke="#fff" stroke-width="1.5" />
+              <text x="106" y="107.5" fill="#fff">2</text>
+              <circle cx="66" cy="166" r="9.5" fill="#C2185B" stroke="#fff" stroke-width="1.5" />
+              <text x="66" y="169.5" fill="#fff">3</text>
+              <circle cx="311" cy="58" r="9.5" fill="#C2185B" stroke="#fff" stroke-width="1.5" />
+              <text x="311" y="61.5" fill="#fff">4</text>
+              <circle cx="72" cy="68" r="9.5" fill="#C2185B" stroke="#fff" stroke-width="1.5" />
+              <text x="72" y="71.5" fill="#fff">5</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Banque sticky -->
+        <div class="sticky-bank border-2 border-dashed border-purple-300 rounded-2xl p-2.5 shadow-sm">
+          <p class="text-[11px] font-bold uppercase tracking-wide text-manuel-purple mb-2">Étiquettes :</p>
+          <div id="bank-5" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <ol class="flex flex-col gap-2.5 text-sm text-gray-800">
+          <li class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm leading-relaxed">
+            <span class="font-bold text-manuel-magenta mr-1">1.</span>
+            The fountain is <span class="drop-zone" data-step="5" data-slot="0">?</span> the middle of the park.
+          </li>
+          <li class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm leading-relaxed">
+            <span class="font-bold text-manuel-magenta mr-1">2.</span>
+            A cute dog is sleeping <span class="drop-zone" data-step="5" data-slot="1">?</span> the wooden bench.
+          </li>
+          <li class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm leading-relaxed">
+            <span class="font-bold text-manuel-magenta mr-1">3.</span>
+            The trees are planted <span class="drop-zone" data-step="5" data-slot="2">?</span> the river path.
+          </li>
+          <li class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm leading-relaxed">
+            <span class="font-bold text-manuel-magenta mr-1">4.</span>
+            The bakery is <span class="drop-zone" data-step="5" data-slot="3">?</span> the right of the park.
+          </li>
+          <li class="bg-white border border-manuel-border rounded-2xl p-3.5 shadow-sm leading-relaxed">
+            <span class="font-bold text-manuel-magenta mr-1">5.</span>
+            The playground is very <span class="drop-zone" data-step="5" data-slot="4">?</span> the entrance.
+          </li>
+        </ol>
+      </section>
+
+      <!-- ÉTAPE 6 : BILAN FINAL -->
+      <section id="step-6" class="step-panel hidden flex-col items-center text-center gap-3.5 py-4">
+        <div class="bg-white border border-manuel-border rounded-3xl p-6 shadow-sm w-full flex flex-col items-center gap-3">
+          <div id="summary-emoji" class="text-5xl">🏆</div>
+          <h2 class="font-display font-bold text-manuel-purple text-2xl">Bravo ! Atelier terminé</h2>
+          <div id="summary-stars" class="text-3xl tracking-widest text-amber-400">⭐⭐⭐</div>
+
+          <div class="bg-manuel-cream border border-manuel-border rounded-2xl px-6 py-4 w-full">
+            <p class="text-xs font-semibold text-gray-600 uppercase tracking-wide">Score total</p>
+            <p class="font-display text-4xl font-bold text-manuel-magenta mt-0.5">
+              <span id="final-score">0</span> / <span id="final-max">23</span>
+            </p>
+          </div>
+
+          <div id="breakdown" class="w-full text-left text-sm space-y-2 pt-1"></div>
+
+          <p id="summary-message" class="text-gray-700 text-sm font-medium leading-relaxed pt-1"></p>
+
+          <button
+            type="button"
+            onclick="resetAll()"
+            class="w-full min-h-[48px] mt-2 rounded-2xl bg-manuel-purple active:bg-manuel-purpleDark text-white font-bold text-base shadow cursor-pointer"
+          >
+            🔄 Tout recommencer
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- BARRE D'ACTION FIXE EN BAS (ACCESSIBLE AU POUCE)          -->
+    <!-- ========================================================= -->
+    <footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-white/95 backdrop-blur-md border-t border-manuel-border px-3 py-2.5 flex items-center gap-2 z-30 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+      <button
+        type="button"
+        id="btn-prev"
+        onclick="prevStep()"
+        class="min-h-[48px] px-3.5 rounded-2xl bg-gray-100 active:bg-gray-200 text-gray-700 font-bold text-sm cursor-pointer disabled:opacity-35 disabled:cursor-default shrink-0"
+        aria-label="Étape précédente"
+      >
+        ←
+      </button>
+
+      <button
+        type="button"
+        id="btn-check"
+        onclick="checkCurrentStep()"
+        class="flex-1 min-h-[48px] rounded-2xl bg-manuel-purple active:bg-manuel-purpleDark text-white font-bold text-sm shadow cursor-pointer"
+      >
+        Vérifier ✓
+      </button>
+
+      <button
+        type="button"
+        id="btn-reset"
+        onclick="resetCurrentStep()"
+        class="min-h-[48px] px-3 rounded-2xl bg-manuel-cream active:bg-manuel-creamDark text-gray-700 border border-manuel-border font-bold text-sm cursor-pointer shrink-0"
+        aria-label="Réinitialiser cette étape"
+        title="Réinitialiser"
+      >
+        ↺
+      </button>
+
+      <button
+        type="button"
+        id="btn-next"
+        onclick="nextStep()"
+        class="flex-1 min-h-[48px] rounded-2xl bg-manuel-magenta active:bg-pink-700 text-white font-bold text-sm shadow cursor-pointer"
+      >
+        Suivant →
+      </button>
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================
+    // DONNÉES DES 5 ACTIVITÉS (23 points au total)
+    // =========================================================
+    const STEPS = {
+      1: {
+        label: '1. La leçon',
+        bank: [
+          { id: 's1-1', text: 'in' },
+          { id: 's1-2', text: 'to' },
+          { id: 's1-3', text: 'next to / close to' },
+          { id: 's1-4', text: 'along' },
+        ],
+        answers: ['in', 'to', 'next to / close to', 'along'],
+      },
+      2: {
+        label: '2. Louisiane',
+        bank: [
+          { id: 's2-1', text: 'in' },
+          { id: 's2-2', text: 'to' },
+          { id: 's2-3', text: 'next to' },
+          { id: 's2-4', text: 'along' },
+        ],
+        answers: ['in', 'to', 'next to', 'along'],
+      },
+      3: {
+        label: '3. Nlle-Orléans',
+        bank: [
+          { id: 's3-1', text: 'in' },
+          { id: 's3-2', text: 'close to' },
+          { id: 's3-3', text: 'to the south' },
+          { id: 's3-4', text: 'to the east' },
+          { id: 's3-5', text: 'next to' },
+        ],
+        answers: ['in', 'close to', 'to the south', 'to the east', 'next to'],
+      },
+      4: {
+        label: '4. New York City',
+        bank: [
+          { id: 's4-1', text: 'in' },
+          { id: 's4-2', text: 'to' },
+          { id: 's4-3', text: 'along' },
+          { id: 's4-4', text: 'close to' },
+          { id: 's4-5', text: 'next to' },
+        ],
+        answers: ['in', 'to', 'along', 'close to', 'next to'],
+      },
+      5: {
+        label: '5. At the Park',
+        bank: [
+          { id: 's5-1', text: 'in' },
+          { id: 's5-2', text: 'next to' },
+          { id: 's5-3', text: 'along' },
+          { id: 's5-4', text: 'on' },
+          { id: 's5-5', text: 'close to' },
+        ],
+        answers: ['in', 'next to', 'along', 'on', 'close to'],
+      },
+    };
+
+    const SUBTITLES = {
+      1: 'Étape 1 sur 6 — La leçon',
+      2: 'Étape 2 sur 6 — Carte de la Louisiane',
+      3: 'Étape 3 sur 6 — Situe la Nouvelle-Orléans',
+      4: 'Étape 4 sur 6 — New York City',
+      5: 'Étape 5 sur 6 — At the Park',
+      6: 'Étape 6 sur 6 — Bilan final',
+    };
+
+    const TOTAL_STEPS = 5;
+    const MAX_SCORE = 23;
+    const state = {
+      currentStep: 1,
+      selectedChip: null,
+      placed: { 1: {}, 2: {}, 3: {}, 4: {}, 5: {} },
+      scores: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+      completed: { 1: false, 2: false, 3: false, 4: false, 5: false },
+      soundEnabled: true,
+    };
+
+    // Audio Web API discret (sans fichier externe)
+    let audioCtx = null;
+    function playTone(type) {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (type === 'ok') {
+          osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.08);
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.25);
+        } else {
+          osc.frequency.setValueAtTime(260, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(210, audioCtx.currentTime + 0.09);
+          gain.gain.setValueAtTime(0.07, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.22);
+        }
+      } catch {}
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('btn-sound').textContent = state.soundEnabled ? '🔊' : '🔇';
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function renderBank(step) {
+      const el = document.getElementById(`bank-${step}`);
+      if (!el) return;
+      el.innerHTML = '';
+
+      const usedIds = new Set(Object.values(state.placed[step]).map(i => i.chipId));
+
+      STEPS[step].bank.forEach(chip => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.draggable = true;
+        btn.textContent = chip.text;
+        const used = usedIds.has(chip.id);
+
+        btn.className = `chip px-3.5 py-2 rounded-xl border-2 text-sm font-bold ${
+          used
+            ? 'chip-used opacity-30 bg-gray-100 border-gray-300 text-gray-400 cursor-default'
+            : 'bg-white border-manuel-magenta text-manuel-magenta cursor-pointer shadow-sm'
+        }`;
+
+        if (!used) {
+          // Tap-to-select (prioritaire mobile)
+          btn.addEventListener('click', () => {
+            if (state.selectedChip && state.selectedChip.chipId === chip.id) {
+              clearSelection();
+              return;
+            }
+            clearSelection();
+            state.selectedChip = { step, chipId: chip.id, text: chip.text };
+            btn.classList.add('selected');
+          });
+
+          // Drag-and-drop (tablette/desktop)
+          btn.addEventListener('dragstart', e => {
+            btn.classList.add('dragging');
+            e.dataTransfer.setData('text/plain', JSON.stringify({ step, chipId: chip.id, text: chip.text }));
+            state.selectedChip = { step, chipId: chip.id, text: chip.text };
+          });
+          btn.addEventListener('dragend', () => btn.classList.remove('dragging'));
+        } else {
+          btn.disabled = true;
+        }
+        el.appendChild(btn);
+      });
+    }
+
+    function clearSelection() {
+      state.selectedChip = null;
+      document.querySelectorAll('.chip.selected').forEach(c => c.classList.remove('selected'));
+    }
+
+    function initDropZones() {
+      document.querySelectorAll('.drop-zone').forEach(zone => {
+        const step = Number(zone.dataset.step);
+        const slot = Number(zone.dataset.slot);
+
+        zone.addEventListener('click', () => {
+          if (state.selectedChip && state.selectedChip.step === step) {
+            placeChip(step, slot, state.selectedChip.chipId, state.selectedChip.text);
+            clearSelection();
+          } else if (state.placed[step][slot]) {
+            delete state.placed[step][slot];
+            updateSlotUI(step, slot);
+            renderBank(step);
+            hideFeedback();
+          }
+        });
+
+        zone.addEventListener('dragover', e => {
+          e.preventDefault();
+          zone.classList.add('drag-over');
+        });
+        zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+        zone.addEventListener('drop', e => {
+          e.preventDefault();
+          zone.classList.remove('drag-over');
+          try {
+            const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+            if (data && data.step === step) {
+              placeChip(step, slot, data.chipId, data.text);
+              clearSelection();
+            }
+          } catch {
+            if (state.selectedChip && state.selectedChip.step === step) {
+              placeChip(step, slot, state.selectedChip.chipId, state.selectedChip.text);
+              clearSelection();
+            }
+          }
+        });
+      });
+    }
+
+    function placeChip(step, slot, chipId, text) {
+      Object.keys(state.placed[step]).forEach(s => {
+        if (state.placed[step][s].chipId === chipId) {
+          delete state.placed[step][s];
+          updateSlotUI(step, Number(s));
+        }
+      });
+      state.placed[step][slot] = { chipId, text };
+      updateSlotUI(step, slot);
+      renderBank(step);
+      hideFeedback();
+    }
+
+    function updateSlotUI(step, slot) {
+      const zone = document.querySelector(`.drop-zone[data-step="${step}"][data-slot="${slot}"]`);
+      if (!zone) return;
+      zone.classList.remove('correct', 'incorrect');
+      const item = state.placed[step][slot];
+      if (item) {
+        zone.textContent = item.text;
+        zone.classList.add('filled');
+      } else {
+        zone.textContent = '?';
+        zone.classList.remove('filled');
+      }
+    }
+
+    function isAnswerCorrect(step, slot, value) {
+      if (!value) return false;
+      const v = value.toLowerCase();
+      const expected = STEPS[step].answers[slot].toLowerCase();
+      if (v === expected) return true;
+      if (step === 3 && (slot === 1 || slot === 4) && (v === 'next to' || v === 'close to')) return true;
+      return false;
+    }
+
+    function showFeedback(text, isOk) {
+      const fb = document.getElementById('inline-feedback');
+      fb.textContent = text;
+      fb.className = isOk
+        ? 'mb-3 rounded-2xl px-4 py-3 text-sm font-bold text-center border bg-emerald-50 border-emerald-300 text-emerald-800'
+        : 'mb-3 rounded-2xl px-4 py-3 text-sm font-bold text-center border bg-rose-50 border-rose-300 text-rose-800';
+      fb.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function hideFeedback() {
+      document.getElementById('inline-feedback').classList.add('hidden');
+    }
+
+    function checkStep(step, silent = false) {
+      if (step > TOTAL_STEPS) return;
+      const answers = STEPS[step].answers;
+      let ok = 0;
+
+      for (let i = 0; i < answers.length; i++) {
+        const zone = document.querySelector(`.drop-zone[data-step="${step}"][data-slot="${i}"]`);
+        const item = state.placed[step][i];
+        zone.classList.remove('correct', 'incorrect');
+
+        if (item && isAnswerCorrect(step, i, item.text)) {
+          zone.classList.add('correct');
+          ok++;
+        } else {
+          zone.classList.add('incorrect');
+        }
+      }
+
+      state.scores[step] = ok;
+      state.completed[step] = (ok === answers.length);
+      updateGlobalScore();
+      updateProgressDots();
+
+      if (!silent) {
+        if (ok === answers.length) {
+          showFeedback(`Parfait ! ${ok}/${answers.length} bonnes réponses ✓`, true);
+          playTone('ok');
+        } else {
+          showFeedback(`${ok}/${answers.length} — corrige les cases en rouge`, false);
+          playTone('err');
+        }
+      }
+    }
+
+    function checkCurrentStep() { checkStep(state.currentStep); }
+
+    function resetStep(step) {
+      if (step > TOTAL_STEPS) return;
+      state.placed[step] = {};
+      state.scores[step] = 0;
+      state.completed[step] = false;
+      STEPS[step].answers.forEach((_, i) => updateSlotUI(step, i));
+      renderBank(step);
+      updateGlobalScore();
+      updateProgressDots();
+      hideFeedback();
+    }
+
+    function resetCurrentStep() { resetStep(state.currentStep); }
+
+    function updateGlobalScore() {
+      const total = Object.values(state.scores).reduce((a, b) => a + b, 0);
+      document.getElementById('global-score').textContent = total;
+      return total;
+    }
+
+    function updateProgressDots() {
+      document.querySelectorAll('.step-dot').forEach(dot => {
+        const s = Number(dot.dataset.step);
+        if (s === state.currentStep) {
+          dot.className = 'step-dot h-2 rounded-full bg-white transition cursor-pointer';
+        } else if (state.completed[s]) {
+          dot.className = 'step-dot h-2 rounded-full bg-emerald-400 transition cursor-pointer';
+        } else {
+          dot.className = 'step-dot h-2 rounded-full bg-white/30 transition cursor-pointer';
+        }
+      });
+    }
+
+    function goToStep(step) {
+      clearSelection();
+      hideFeedback();
+      state.currentStep = step;
+      document.getElementById('header-subtitle').textContent = SUBTITLES[step];
+
+      for (let i = 1; i <= 6; i++) {
+        const panel = document.getElementById(`step-${i}`);
+        if (i === step) panel.classList.add('step-active');
+        else panel.classList.remove('step-active');
+      }
+
+      updateProgressDots();
+
+      const isFinal = step === 6;
+      document.getElementById('btn-prev').disabled = step === 1;
+      document.getElementById('btn-check').style.display = isFinal ? 'none' : 'inline-flex';
+      document.getElementById('btn-reset').style.display = isFinal ? 'none' : 'inline-flex';
+      document.getElementById('btn-next').textContent =
+        step === 5 ? 'Terminer 🏆' : (isFinal ? 'Revoir l’étape 1' : 'Suivant →');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function prevStep() {
+      if (state.currentStep > 1) goToStep(state.currentStep - 1);
+    }
+
+    function nextStep() {
+      if (state.currentStep < TOTAL_STEPS) goToStep(state.currentStep + 1);
+      else if (state.currentStep === TOTAL_STEPS) finishQuiz();
+      else goToStep(1);
+    }
+
+    document.querySelectorAll('.step-dot').forEach(dot => {
+      dot.addEventListener('click', () => goToStep(Number(dot.dataset.step)));
+    });
+
+    function finishQuiz() {
+      checkStep(5, true);
+      const total = updateGlobalScore();
+      document.getElementById('final-score').textContent = total;
+      document.getElementById('final-max').textContent = MAX_SCORE;
+
+      const bd = document.getElementById('breakdown');
+      bd.innerHTML = '';
+      for (let i = 1; i <= TOTAL_STEPS; i++) {
+        const max = STEPS[i].answers.length;
+        const sc = state.scores[i];
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between bg-manuel-cream/70 rounded-xl px-3.5 py-2.5 border border-manuel-border';
+        row.innerHTML = `<span class="text-gray-700 font-medium">${STEPS[i].label}</span><span class="font-bold ${sc === max ? 'text-emerald-600' : 'text-manuel-magenta'}">${sc}/${max}</span>`;
+        bd.appendChild(row);
+      }
+
+      const pct = total / MAX_SCORE;
+      let stars = '⭐', emoji = '💪', msg = 'Bon début ! Relis la leçon et réessaie pour progresser.';
+      if (pct >= 0.7) {
+        stars = '⭐⭐⭐';
+        emoji = pct === 1 ? '🏆' : '🎉';
+        msg = pct === 1
+          ? 'Score parfait ! Tu maîtrises toutes les prépositions de localisation.'
+          : 'Très beau travail ! Tu maîtrises très bien les prépositions de localisation.';
+        launchConfetti();
+        playTone('ok');
+      } else if (pct >= 0.5) {
+        stars = '⭐⭐';
+        emoji = '👏';
+        msg = 'C’est bien ! Encore un petit effort pour atteindre le sommet.';
+      }
+
+      document.getElementById('summary-stars').textContent = stars;
+      document.getElementById('summary-emoji').textContent = emoji;
+      document.getElementById('summary-message').textContent = msg;
+      goToStep(6);
+    }
+
+    function resetAll() {
+      for (let i = 1; i <= TOTAL_STEPS; i++) resetStep(i);
+      goToStep(1);
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#5B2C6F', '#C2185B', '#f59e0b', '#10b981', '#3b82f6', '#ec4899'];
+      const particles = Array.from({ length: 100 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -15 - Math.random() * 140,
+        size: 5 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vy: 2 + Math.random() * 3.2,
+        vx: (Math.random() - 0.5) * 2.5,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.2,
+      }));
+
+      let frames = 0;
+      (function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.y += p.vy;
+          p.x += p.vx;
+          p.rot += p.vr;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        });
+        if (++frames < 180) requestAnimationFrame(loop);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      })();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      for (let i = 1; i <= TOTAL_STEPS; i++) {
+        STEPS[i].bank = shuffle(STEPS[i].bank);
+        renderBank(i);
+      }
+      initDropZones();
+      goToStep(1);
+    });
+  </script>
+</body>
+</html>
